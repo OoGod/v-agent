@@ -6,7 +6,7 @@
       "candidates": 3480,
       "tcp_checked": true,
       "exclude_insecure": true,
-      "count": 2564,
+      "count": 2563,
       "chunked": true,
       "chunk_size": 1000,
       "parts": [
@@ -24,14 +24,14 @@
         },
         {
           "part": 3,
-          "count": 564,
+          "count": 563,
           "plain_file": "barry-far-vless-49cef990-verified.part-03.txt",
           "base64_file": "barry-far-vless-49cef990-verified.part-03.b64.txt"
         }
       ],
       "by_protocol": {
         "vless": {
-          "count": 2564,
+          "count": 2563,
           "chunked": true,
           "chunk_size": 1000,
           "parts": [
@@ -49,7 +49,7 @@
             },
             {
               "part": 3,
-              "count": 564,
+              "count": 563,
               "plain_file": "barry-far-vless-49cef990-verified.part-03.txt",
               "base64_file": "barry-far-vless-49cef990-verified.part-03.b64.txt"
             }
@@ -60,7 +60,7 @@
   ],
   "global_by_protocol": {
     "vless": {
-      "count": 2564,
+      "count": 2563,
       "chunked": true,
       "chunk_size": 1000,
       "parts": [
@@ -78,7 +78,7 @@
         },
         {
           "part": 3,
-          "count": 564,
+          "count": 563,
           "plain_file": "All_vless_Sub.part-03.txt",
           "base64_file": "All_vless_Sub.part-03.b64.txt"
         }
@@ -86,19 +86,41 @@
     }
   },
   "verified": {
-    "updated_at": "2027-01-01T04:47:02.143493+00:00",
-    "source_file": "barry-far-vless-49cef990-verified.part-03.b64.txt",
+    "updated_at": "2027-01-01T04:50:50.806785+00:00",
+    "source_file": "barry-far-vless-49cef990-verified.part-03.txt",
     "probe_mode": "google_only",
     "require_tls": true,
     "is_full_set": false,
     "test_url": "https://www.gstatic.com/generate_204",
-    "sample_size": 1,
-    "passed": 0,
-    "pass_rate": 0.0,
+    "sample_size": 563,
+    "passed": 128,
+    "pass_rate": 0.2274,
     "fail_reasons": {
-      "unsupported_params": 1
+      "google_probe_failed": 371,
+      "unsupported_params": 64
     },
-    "top_latencies_ms": [],
+    "top_latencies_ms": [
+      120,
+      120,
+      121,
+      138,
+      187,
+      210,
+      211,
+      211,
+      217,
+      221,
+      222,
+      225,
+      231,
+      244,
+      257,
+      264,
+      302,
+      412,
+      452,
+      453
+    ],
     "plain_file": "verified/vless-g204-sample.txt",
     "base64_file": "verified/vless-g204-sample.b64.txt"
   }
