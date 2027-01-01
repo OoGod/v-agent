@@ -1,0 +1,11 @@
+{
+  "timeout_seconds": 15,
+  "output_dir": "dist",
+  "sources": [
+    {
+      "name": "barry-far-vless",
+      "url": "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
+      "suffix": "verified"
+    }
+  ]
+}
