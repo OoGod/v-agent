@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
+    inputs:
+      sample_limit:
+        description: "sing-box 抽样探测数量"
+        required: false
+        default: "120"
 
 permissions:
   contents: write
@@ -15,6 +20,7 @@ concurrency:
 jobs:
   check-and-commit:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,11 +32,31 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run subscription checker
+      - name: Run TCP filter and split
         run: python scripts/check_subs.py
 
-      - name: Commit and push updated subscriptions
+      - name: Install sing-box v1.14.13
         run: |
+          set -euo pipefail
+          mkdir -p /tmp/singbox
+          curl -fsSL -L "https://github.com/SagerNet/sing-box/releases/download/v1.14.13/sing-box-1.14.13-linux-amd64.tar.gz" -o /tmp/singbox/sb.tar.gz
+          tar -xzf /tmp/singbox/sb.tar.gz -C /tmp/singbox
+          BIN_PATH="$(find /tmp/singbox -name "sing-box" -type f | head -n 1)"
+          chmod +x "$BIN_PATH"
+          mv "$BIN_PATH" /usr/local/bin/sing-box
+          sing-box version
+
+      - name: Probe nodes with sing-box
+        env:
+          SAMPLE_LIMIT: "${{ inputs.sample_limit || '120' }}"
+          PROBE_WORKERS: "8"
+          PROBE_TIMEOUT: "6"
+          TEST_URLS: "https://www.gstatic.com/generate_204,https://cp.cloudflare.com/generate_204"
+        run: python scripts/probe_singbox.py
+
+      - name: Commit and push updated dist
+        run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -40,6 +66,6 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(subs): update checked subscriptions ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git commit -m "chore(subs): update dist and sing-box verified ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           git pull --rebase origin main
           git push origin main
