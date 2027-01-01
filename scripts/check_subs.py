@@ -6,7 +6,7 @@ import re
 import socket
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse, urlunparse
+from urllib.parse import parse_qs, quote, unquote, urlparse, urlunparse
 import urllib.request
 
 SUPPORTED_SCHEMES = ("ss://", "vmess://", "vless://", "trojan://", "hy2://", "hysteria2://")
@@ -42,7 +42,7 @@ def build_output_slug(source_url: str, custom_name: str | None = None) -> str:
     return f"{slug[:40]}-{digest}"
 
 
-def parse_vmess_endpoint(uri: str) -> tuple[str, int] | None:
+def parse_vmess_endpoint(uri: str) -> tuple[str, int, str] | None:
     payload = uri[len("vmess://"):].split("#", 1)[0].strip()
     padded = payload + "=" * (-len(payload) % 4)
     try:
@@ -51,25 +51,34 @@ def parse_vmess_endpoint(uri: str) -> tuple[str, int] | None:
         host = str(data.get("add", "")).strip().lower()
         port = int(data.get("port", 0))
         uid = str(data.get("id", "")).strip()
+        tls = str(data.get("tls", "")).strip().lower()
         if not uid or host in INVALID_HOSTS or not (1 <= port <= 65535):
             return None
-        return host, port
+        security = "tls" if tls in ("tls", "reality") else "none"
+        return host, port, security
     except Exception:
         return None
 
 
-def validate_and_tag_uri(uri: str, tag: str) -> tuple[str, tuple[str, int]] | None:
+def validate_and_tag_uri(
+    uri: str,
+    tag: str,
+    exclude_insecure: bool = True,
+) -> tuple[str, tuple[str, int]] | None:
     scheme = normalize_protocol(uri)
 
     if scheme == "vmess":
-        ep = parse_vmess_endpoint(uri)
-        if not ep:
+        ep_info = parse_vmess_endpoint(uri)
+        if not ep_info:
+            return None
+        host, port, security = ep_info
+        if exclude_insecure and security == "none":
             return None
         parsed = urlparse(uri)
         old_remark = unquote(parsed.fragment) if parsed.fragment else "vmess"
         new_remark = quote(f"{old_remark} [{tag}]", safe="")
         tagged = urlunparse(parsed._replace(fragment=new_remark))
-        return tagged, ep
+        return tagged, (host, port)
 
     parsed = urlparse(uri)
     host = (parsed.hostname or "").strip().lower()
@@ -79,6 +88,12 @@ def validate_and_tag_uri(uri: str, tag: str) -> tuple[str, tuple[str, int]] | No
 
     if scheme in ("vless", "trojan") and not (parsed.username or "").strip():
         return None
+
+    if exclude_insecure and scheme == "vless":
+        qs = parse_qs(parsed.query)
+        security = (qs.get("security", ["none"])[0] or "none").strip().lower()
+        if security not in ("tls", "reality"):
+            return None
 
     old_remark = unquote(parsed.fragment) if parsed.fragment else scheme
     new_remark = quote(f"{old_remark} [{tag}]", safe="")
@@ -114,7 +129,7 @@ def filter_endpoints_tcp(
 
 
 def fetch_text(url: str, timeout: int) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SubChecker/1.1)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; SubChecker/1.2)"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         if resp.status < 200 or resp.status >= 300:
             raise RuntimeError(f"HTTP {resp.status}")
@@ -177,6 +192,7 @@ def main() -> None:
     tcp_timeout = float(cfg.get("tcp_timeout_seconds", 0.8))
     max_workers = int(cfg.get("max_workers", 64))
     dedup_endpoint = bool(cfg.get("dedup_by_endpoint", False))
+    exclude_insecure = bool(cfg.get("exclude_insecure", True))
     chunk_size = int(cfg.get("chunk_size", 1000))
 
     out_dir = Path(cfg.get("output_dir", "dist"))
@@ -200,7 +216,7 @@ def main() -> None:
             candidates: list[tuple[str, tuple[str, int]]] = []
 
             for entry in decode_subscription(raw):
-                parsed_item = validate_and_tag_uri(entry, out_name)
+                parsed_item = validate_and_tag_uri(entry, out_name, exclude_insecure=exclude_insecure)
                 if not parsed_item:
                     continue
                 tagged, ep = parsed_item
@@ -252,6 +268,7 @@ def main() -> None:
                 "status": "ok",
                 "candidates": len(candidates),
                 "tcp_checked": enable_tcp_check,
+                "exclude_insecure": exclude_insecure,
                 **source_out,
                 "by_protocol": proto_summary,
             })
