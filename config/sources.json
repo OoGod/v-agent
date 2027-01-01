@@ -4,6 +4,7 @@
   "tcp_timeout_seconds": 0.8,
   "max_workers": 64,
   "dedup_by_endpoint": false,
+  "exclude_insecure": true,
   "chunk_size": 1000,
   "output_dir": "dist",
   "sources": [
