@@ -1,17 +1,40 @@
 {
-  "updated_at": "2027-01-01T05:16:45.941886+00:00",
-  "source_file": "barry-far-vless-49cef990-verified.part-04.b64.txt",
+  "updated_at": "2027-01-01T05:52:04.646868+00:00",
+  "source_file": "barry-far-vless-49cef990-verified.part-04.txt",
   "probe_mode": "google_only",
   "require_tls": true,
   "is_full_set": false,
   "test_url": "https://www.gstatic.com/generate_204",
-  "sample_size": 1,
-  "passed": 0,
-  "pass_rate": 0.0,
+  "sample_size": 240,
+  "passed": 42,
+  "pass_rate": 0.175,
   "fail_reasons": {
-    "unsupported_params": 1
+    "insecure_skipped": 42,
+    "unsupported_params": 32,
+    "google_probe_failed": 124
   },
-  "top_latencies_ms": [],
+  "top_latencies_ms": [
+    54,
+    56,
+    341,
+    377,
+    385,
+    586,
+    595,
+    628,
+    630,
+    634,
+    675,
+    681,
+    684,
+    685,
+    688,
+    696,
+    696,
+    697,
+    699,
+    700
+  ],
   "plain_file": "verified/vless-g204-sample.txt",
   "base64_file": "verified/vless-g204-sample.b64.txt"
 }
