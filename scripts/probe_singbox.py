@@ -149,18 +149,31 @@ def probe_one(uri: str, test_url: str, timeout_s: int, boot_wait_s: float, requi
         Path(cfg_path).unlink(missing_ok=True)
 
 
-def select_candidates(dist: Path, limit: int) -> tuple[list[str], str]:
-    parts = sorted(dist.glob("*-verified.part-*.txt"))
-    if not parts:
-        fallback = sorted(dist.glob("*-verified.txt"))
-        if not fallback:
-            return [], "none"
-        lines = [ln.strip() for ln in fallback[0].read_text(encoding="utf-8").splitlines() if ln.strip()]
-        return lines[:limit], fallback[0].name
+def _plain_txt_files(paths: list[Path]) -> list[Path]:
+    return sorted(p for p in paths if p.is_file() and not p.name.endswith(".b64.txt"))
 
-    run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
-    chosen = parts[(run_num - 1) % len(parts)]
-    lines = [ln.strip() for ln in chosen.read_text(encoding="utf-8").splitlines() if ln.strip()]
+
+def select_candidates(dist: Path, limit: int) -> tuple[list[str], str]:
+    parts = _plain_txt_files(list(dist.glob("*-verified.part-*.txt")))
+    if parts:
+        run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+        chosen = parts[(run_num - 1) % len(parts)]
+    else:
+        verified_plain = _plain_txt_files(list(dist.glob("*-verified.txt")))
+        if verified_plain:
+            chosen = verified_plain[0]
+        else:
+            filtered_plain = _plain_txt_files(list((dist / "filtered").glob("*.txt")))
+            if not filtered_plain:
+                return [], "none"
+            run_num = int(os.environ.get("GITHUB_RUN_NUMBER", "1"))
+            chosen = filtered_plain[(run_num - 1) % len(filtered_plain)]
+
+    lines = [
+        ln.strip()
+        for ln in chosen.read_text(encoding="utf-8").splitlines()
+        if ln.strip().startswith("vless://")
+    ]
     return lines[:limit], chosen.name
 
 
