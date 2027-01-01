@@ -1,0 +1,25 @@
+{
+  "sources": [
+    {
+      "source": "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
+      "status": "ok",
+      "count": 4769,
+      "plain_file": "barry-far-vless-49cef990-verified.txt",
+      "base64_file": "barry-far-vless-49cef990-verified.b64.txt",
+      "by_protocol": {
+        "vless": {
+          "count": 4769,
+          "plain_file": "by-protocol/vless/barry-far-vless-49cef990-verified.txt",
+          "base64_file": "by-protocol/vless/barry-far-vless-49cef990-verified.b64.txt"
+        }
+      }
+    }
+  ],
+  "global_by_protocol": {
+    "vless": {
+      "count": 4769,
+      "plain_file": "by-protocol/vless/All_vless_Sub.txt",
+      "base64_file": "by-protocol/vless/All_vless_Sub.b64.txt"
+    }
+  }
+}
