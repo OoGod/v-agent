@@ -123,7 +123,7 @@ def fetch_text(url: str, timeout: int) -> str:
 
 def write_sub_pair(plain_path: Path, b64_path: Path, entries: list[str]) -> None:
     plain_path.parent.mkdir(parents=True, exist_ok=True)
-    plain_text = "\n".join(entries) + "\n"
+    plain_text = "\n".join(entries) + ("\n" if entries else "")
     b64_text = base64.b64encode(plain_text.encode("utf-8")).decode("ascii")
     plain_path.write_text(plain_text, encoding="utf-8")
     b64_path.write_text(b64_text, encoding="utf-8")
@@ -174,8 +174,8 @@ def main() -> None:
     cfg = json.loads(Path("config/sources.json").read_text(encoding="utf-8"))
     timeout = int(cfg.get("timeout_seconds", 15))
     enable_tcp_check = bool(cfg.get("enable_tcp_check", True))
-    tcp_timeout = float(cfg.get("tcp_timeout_seconds", 3.0))
-    max_workers = int(cfg.get("max_workers", 32))
+    tcp_timeout = float(cfg.get("tcp_timeout_seconds", 0.8))
+    max_workers = int(cfg.get("max_workers", 64))
     dedup_endpoint = bool(cfg.get("dedup_by_endpoint", False))
     chunk_size = int(cfg.get("chunk_size", 1000))
 
@@ -265,10 +265,24 @@ def main() -> None:
             proto_dir, f"All_{proto}_Sub", nodes, chunk_size
         )
 
-    (out_dir / "manifest.json").write_text(
-        json.dumps({"sources": manifest, "global_by_protocol": global_proto_manifest}, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    manifest_path = out_dir / "manifest.json"
+    existing_verified = None
+    if manifest_path.exists():
+        try:
+            old_data = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(old_data, dict):
+                existing_verified = old_data.get("verified")
+        except Exception:
+            existing_verified = None
+
+    report: dict[str, object] = {
+        "sources": manifest,
+        "global_by_protocol": global_proto_manifest,
+    }
+    if existing_verified is not None:
+        report["verified"] = existing_verified
+
+    manifest_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":
