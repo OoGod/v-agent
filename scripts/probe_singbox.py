@@ -6,6 +6,7 @@ import socket
 import subprocess
 import tempfile
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -19,14 +20,17 @@ def pick_free_port() -> int:
         return s.getsockname()[1]
 
 
-def vless_to_outbound(uri: str) -> dict | None:
+def vless_to_outbound(uri: str, require_tls: bool = True) -> tuple[dict | None, str]:
     parsed = urlparse(uri)
     if parsed.scheme != "vless" or not parsed.hostname or not parsed.port or not parsed.username:
-        return None
+        return None, "unsupported_params"
 
     qs = parse_qs(parsed.query)
-    security = (qs.get("security", ["none"])[0] or "none").lower()
-    net_type = (qs.get("type", ["tcp"])[0] or "tcp").lower()
+    security = (qs.get("security", ["none"])[0] or "none").strip().lower()
+    if require_tls and security not in ("tls", "reality"):
+        return None, "insecure_skipped"
+
+    net_type = (qs.get("type", ["tcp"])[0] or "tcp").strip().lower()
     sni = qs.get("sni", [parsed.hostname])[0]
     fp = qs.get("fp", ["chrome"])[0]
     flow = qs.get("flow", [""])[0]
@@ -53,7 +57,7 @@ def vless_to_outbound(uri: str) -> dict | None:
             "service_name": qs.get("serviceName", [""])[0],
         }
     elif net_type != "tcp":
-        return None
+        return None, "unsupported_params"
 
     if security in ("tls", "reality"):
         tls_cfg: dict = {
@@ -64,7 +68,7 @@ def vless_to_outbound(uri: str) -> dict | None:
         if security == "reality":
             pbk = qs.get("pbk", [""])[0]
             if not pbk:
-                return None
+                return None, "unsupported_params"
             tls_cfg["reality"] = {
                 "enabled": True,
                 "public_key": pbk,
@@ -72,7 +76,7 @@ def vless_to_outbound(uri: str) -> dict | None:
             }
         outbound["tls"] = tls_cfg
 
-    return outbound
+    return outbound, "ok"
 
 
 def check_google_via_socks(port: int, test_url: str, timeout_s: int) -> tuple[bool, int | None]:
@@ -101,10 +105,10 @@ def check_google_via_socks(port: int, test_url: str, timeout_s: int) -> tuple[bo
         return False, None
 
 
-def probe_one(uri: str, test_url: str, timeout_s: int, boot_wait_s: float) -> dict:
-    outbound = vless_to_outbound(uri)
+def probe_one(uri: str, test_url: str, timeout_s: int, boot_wait_s: float, require_tls: bool) -> dict:
+    outbound, prep_reason = vless_to_outbound(uri, require_tls=require_tls)
     if not outbound:
-        return {"uri": uri, "ok": False, "reason": "unsupported_params"}
+        return {"uri": uri, "ok": False, "reason": prep_reason}
 
     port = pick_free_port()
     cfg = {
@@ -169,6 +173,7 @@ def main() -> None:
     workers = int(os.environ.get("PROBE_WORKERS", "8"))
     timeout_s = int(os.environ.get("PROBE_TIMEOUT", "6"))
     boot_wait_s = float(os.environ.get("PROBE_BOOT_WAIT", "0.6"))
+    require_tls = os.environ.get("REQUIRE_TLS", "true").strip().lower() in ("1", "true", "yes")
     test_url = os.environ.get("GOOGLE_TEST_URL", GOOGLE_TEST_URL).strip() or GOOGLE_TEST_URL
 
     candidates, source_file = select_candidates(dist, limit)
@@ -176,12 +181,16 @@ def main() -> None:
 
     if candidates:
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(probe_one, uri, test_url, timeout_s, boot_wait_s) for uri in candidates]
+            futures = [
+                pool.submit(probe_one, uri, test_url, timeout_s, boot_wait_s, require_tls)
+                for uri in candidates
+            ]
             for fut in concurrent.futures.as_completed(futures):
                 results.append(fut.result())
 
     passed_items = sorted([r for r in results if r["ok"]], key=lambda x: x["latency_ms"])
     passed_uris = [r["uri"] for r in passed_items]
+    fail_reasons = dict(Counter(r["reason"] for r in results if not r["ok"]))
 
     plain = "\n".join(passed_uris) + ("\n" if passed_uris else "")
     (verified_dir / "vless-g204-sample.txt").write_text(plain, encoding="utf-8")
@@ -194,11 +203,13 @@ def main() -> None:
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source_file": source_file,
         "probe_mode": "google_only",
+        "require_tls": require_tls,
         "is_full_set": False,
         "test_url": test_url,
         "sample_size": len(candidates),
         "passed": len(passed_uris),
         "pass_rate": round(len(passed_uris) / len(candidates), 4) if candidates else 0.0,
+        "fail_reasons": fail_reasons,
         "top_latencies_ms": [r["latency_ms"] for r in passed_items[:20]],
         "plain_file": "verified/vless-g204-sample.txt",
         "base64_file": "verified/vless-g204-sample.b64.txt",
