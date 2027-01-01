@@ -86,42 +86,30 @@
     }
   },
   "verified": {
-    "updated_at": "2027-01-01T04:50:50.806785+00:00",
-    "source_file": "barry-far-vless-49cef990-verified.part-03.txt",
+    "updated_at": "2027-01-01T05:16:45.941886+00:00",
+    "source_file": "barry-far-vless-49cef990-verified.part-04.b64.txt",
     "probe_mode": "google_only",
     "require_tls": true,
     "is_full_set": false,
     "test_url": "https://www.gstatic.com/generate_204",
-    "sample_size": 563,
-    "passed": 128,
-    "pass_rate": 0.2274,
+    "sample_size": 1,
+    "passed": 0,
+    "pass_rate": 0.0,
     "fail_reasons": {
-      "google_probe_failed": 371,
-      "unsupported_params": 64
+      "unsupported_params": 1
     },
-    "top_latencies_ms": [
-      120,
-      120,
-      121,
-      138,
-      187,
-      210,
-      211,
-      211,
-      217,
-      221,
-      222,
-      225,
-      231,
-      244,
-      257,
-      264,
-      302,
-      412,
-      452,
-      453
-    ],
+    "top_latencies_ms": [],
     "plain_file": "verified/vless-g204-sample.txt",
     "base64_file": "verified/vless-g204-sample.b64.txt"
-  }
+  },
+  "exclude_insecure": true,
+  "filtered_sources": [
+    {
+      "name": "barry-far-vless-49cef990-verified",
+      "source": "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
+      "status": "ok",
+      "count": 3480,
+      "file": "filtered/barry-far-vless-49cef990-verified.txt"
+    }
+  ]
 }
