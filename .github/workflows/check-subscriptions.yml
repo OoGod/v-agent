@@ -1,14 +1,27 @@
 name: Check Subscriptions
 
 on:
-  #schedule:
-  #  - cron: "0 */6 * * *"
   workflow_dispatch:
     inputs:
+      run_security_filter:
+        description: "步骤1：拉取并做安全性/字段过滤（无对外端口扫描）"
+        type: boolean
+        required: false
+        default: true
+      run_tcp_check:
+        description: "步骤2：并发 TCP 初筛（风险较高，按需勾选）"
+        type: boolean
+        required: false
+        default: false
+      run_singbox_probe:
+        description: "步骤3：sing-box 抽样探测 Google generate_204"
+        type: boolean
+        required: false
+        default: true
       sample_limit:
         description: "sing-box 抽样探测数量"
         required: false
-        default: "120"
+        default: "240"
 
 permissions:
   contents: write
@@ -32,10 +45,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run TCP filter and split
-        run: python scripts/check_subs.py
+      - name: Step 1 - Security and format filter
+        if: ${{ inputs.run_security_filter }}
+        run: python scripts/filter_security.py
+
+      - name: Step 2 - TCP preliminary check
+        if: ${{ inputs.run_tcp_check }}
+        env:
+          PYTHONPATH: scripts
+        run: python scripts/tcp_check.py
 
       - name: Install sing-box v1.14.13
+        if: ${{ inputs.run_singbox_probe }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/singbox
@@ -46,12 +67,14 @@ jobs:
           mv "$BIN_PATH" /usr/local/bin/sing-box
           sing-box version
 
-      - name: Probe nodes with sing-box (Google only)
+      - name: Step 3 - Probe nodes with sing-box (Google only)
+        if: ${{ inputs.run_singbox_probe }}
         env:
-          SAMPLE_LIMIT: "${{ inputs.sample_limit || '120' }}"
+          SAMPLE_LIMIT: "${{ inputs.sample_limit || '240' }}"
           PROBE_WORKERS: "8"
           PROBE_TIMEOUT: "6"
           PROBE_BOOT_WAIT: "0.6"
+          REQUIRE_TLS: "true"
           GOOGLE_TEST_URL: "https://www.gstatic.com/generate_204"
         run: python scripts/probe_singbox.py
 
@@ -67,6 +90,6 @@ jobs:
             exit 0
           fi
 
-          git commit -m "chore(subs): update dist and google-verified sample ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+          git commit -m "chore(subs): modular run ($(date -u +'%Y-%m-%d %H:%M UTC'))"
           git pull --rebase origin main
           git push origin main
