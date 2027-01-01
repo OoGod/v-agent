@@ -3,23 +3,103 @@
     {
       "source": "https://raw.githubusercontent.com/barry-far/V2ray-config/main/Splitted-By-Protocol/vless.txt",
       "status": "ok",
-      "count": 4769,
-      "plain_file": "barry-far-vless-49cef990-verified.txt",
-      "base64_file": "barry-far-vless-49cef990-verified.b64.txt",
+      "candidates": 4769,
+      "tcp_checked": true,
+      "count": 3289,
+      "chunked": true,
+      "chunk_size": 1000,
+      "parts": [
+        {
+          "part": 1,
+          "count": 1000,
+          "plain_file": "barry-far-vless-49cef990-verified.part-01.txt",
+          "base64_file": "barry-far-vless-49cef990-verified.part-01.b64.txt"
+        },
+        {
+          "part": 2,
+          "count": 1000,
+          "plain_file": "barry-far-vless-49cef990-verified.part-02.txt",
+          "base64_file": "barry-far-vless-49cef990-verified.part-02.b64.txt"
+        },
+        {
+          "part": 3,
+          "count": 1000,
+          "plain_file": "barry-far-vless-49cef990-verified.part-03.txt",
+          "base64_file": "barry-far-vless-49cef990-verified.part-03.b64.txt"
+        },
+        {
+          "part": 4,
+          "count": 289,
+          "plain_file": "barry-far-vless-49cef990-verified.part-04.txt",
+          "base64_file": "barry-far-vless-49cef990-verified.part-04.b64.txt"
+        }
+      ],
       "by_protocol": {
         "vless": {
-          "count": 4769,
-          "plain_file": "by-protocol/vless/barry-far-vless-49cef990-verified.txt",
-          "base64_file": "by-protocol/vless/barry-far-vless-49cef990-verified.b64.txt"
+          "count": 3289,
+          "chunked": true,
+          "chunk_size": 1000,
+          "parts": [
+            {
+              "part": 1,
+              "count": 1000,
+              "plain_file": "barry-far-vless-49cef990-verified.part-01.txt",
+              "base64_file": "barry-far-vless-49cef990-verified.part-01.b64.txt"
+            },
+            {
+              "part": 2,
+              "count": 1000,
+              "plain_file": "barry-far-vless-49cef990-verified.part-02.txt",
+              "base64_file": "barry-far-vless-49cef990-verified.part-02.b64.txt"
+            },
+            {
+              "part": 3,
+              "count": 1000,
+              "plain_file": "barry-far-vless-49cef990-verified.part-03.txt",
+              "base64_file": "barry-far-vless-49cef990-verified.part-03.b64.txt"
+            },
+            {
+              "part": 4,
+              "count": 289,
+              "plain_file": "barry-far-vless-49cef990-verified.part-04.txt",
+              "base64_file": "barry-far-vless-49cef990-verified.part-04.b64.txt"
+            }
+          ]
         }
       }
     }
   ],
   "global_by_protocol": {
     "vless": {
-      "count": 4769,
-      "plain_file": "by-protocol/vless/All_vless_Sub.txt",
-      "base64_file": "by-protocol/vless/All_vless_Sub.b64.txt"
+      "count": 3289,
+      "chunked": true,
+      "chunk_size": 1000,
+      "parts": [
+        {
+          "part": 1,
+          "count": 1000,
+          "plain_file": "All_vless_Sub.part-01.txt",
+          "base64_file": "All_vless_Sub.part-01.b64.txt"
+        },
+        {
+          "part": 2,
+          "count": 1000,
+          "plain_file": "All_vless_Sub.part-02.txt",
+          "base64_file": "All_vless_Sub.part-02.b64.txt"
+        },
+        {
+          "part": 3,
+          "count": 1000,
+          "plain_file": "All_vless_Sub.part-03.txt",
+          "base64_file": "All_vless_Sub.part-03.b64.txt"
+        },
+        {
+          "part": 4,
+          "count": 289,
+          "plain_file": "All_vless_Sub.part-04.txt",
+          "base64_file": "All_vless_Sub.part-04.b64.txt"
+        }
+      ]
     }
   }
 }
