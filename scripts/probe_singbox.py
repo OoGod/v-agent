@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
+GOOGLE_TEST_URL = "https://www.gstatic.com/generate_204"
+
 
 def pick_free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -73,7 +75,7 @@ def vless_to_outbound(uri: str) -> dict | None:
     return outbound
 
 
-def check_url_via_socks(port: int, url: str, timeout_s: int) -> tuple[bool, int | None]:
+def check_google_via_socks(port: int, test_url: str, timeout_s: int) -> tuple[bool, int | None]:
     try:
         res = subprocess.run(
             [
@@ -87,7 +89,7 @@ def check_url_via_socks(port: int, url: str, timeout_s: int) -> tuple[bool, int 
                 str(timeout_s),
                 "--socks5-hostname",
                 f"127.0.0.1:{port}",
-                url,
+                test_url,
             ],
             capture_output=True,
             text=True,
@@ -99,7 +101,7 @@ def check_url_via_socks(port: int, url: str, timeout_s: int) -> tuple[bool, int 
         return False, None
 
 
-def probe_one(uri: str, urls: list[str], timeout_s: int) -> dict:
+def probe_one(uri: str, test_url: str, timeout_s: int, boot_wait_s: float) -> dict:
     outbound = vless_to_outbound(uri)
     if not outbound:
         return {"uri": uri, "ok": False, "reason": "unsupported_params"}
@@ -121,14 +123,19 @@ def probe_one(uri: str, urls: list[str], timeout_s: int) -> dict:
         stderr=subprocess.DEVNULL,
     )
     try:
-        time.sleep(0.6)
+        time.sleep(boot_wait_s)
         start = time.monotonic()
-        for url in urls:
-            ok, code = check_url_via_socks(port, url, timeout_s)
-            if ok:
-                latency_ms = int((time.monotonic() - start) * 1000)
-                return {"uri": uri, "ok": True, "url": url, "status_code": code, "latency_ms": latency_ms}
-        return {"uri": uri, "ok": False, "reason": "probe_failed"}
+        ok, code = check_google_via_socks(port, test_url, timeout_s)
+        if ok:
+            latency_ms = int((time.monotonic() - start) * 1000)
+            return {
+                "uri": uri,
+                "ok": True,
+                "url": test_url,
+                "status_code": code,
+                "latency_ms": latency_ms,
+            }
+        return {"uri": uri, "ok": False, "reason": "google_probe_failed", "status_code": code}
     finally:
         proc.terminate()
         try:
@@ -161,21 +168,15 @@ def main() -> None:
     limit = int(os.environ.get("SAMPLE_LIMIT", "120"))
     workers = int(os.environ.get("PROBE_WORKERS", "8"))
     timeout_s = int(os.environ.get("PROBE_TIMEOUT", "6"))
-    urls = [
-        u.strip()
-        for u in os.environ.get(
-            "TEST_URLS",
-            "https://www.gstatic.com/generate_204,https://cp.cloudflare.com/generate_204",
-        ).split(",")
-        if u.strip()
-    ]
+    boot_wait_s = float(os.environ.get("PROBE_BOOT_WAIT", "0.6"))
+    test_url = os.environ.get("GOOGLE_TEST_URL", GOOGLE_TEST_URL).strip() or GOOGLE_TEST_URL
 
     candidates, source_file = select_candidates(dist, limit)
     results: list[dict] = []
 
     if candidates:
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(probe_one, uri, urls, timeout_s) for uri in candidates]
+            futures = [pool.submit(probe_one, uri, test_url, timeout_s, boot_wait_s) for uri in candidates]
             for fut in concurrent.futures.as_completed(futures):
                 results.append(fut.result())
 
@@ -183,8 +184,8 @@ def main() -> None:
     passed_uris = [r["uri"] for r in passed_items]
 
     plain = "\n".join(passed_uris) + ("\n" if passed_uris else "")
-    (verified_dir / "vless.txt").write_text(plain, encoding="utf-8")
-    (verified_dir / "vless.b64.txt").write_text(
+    (verified_dir / "vless-g204-sample.txt").write_text(plain, encoding="utf-8")
+    (verified_dir / "vless-g204-sample.b64.txt").write_text(
         base64.b64encode(plain.encode("utf-8")).decode("ascii"),
         encoding="utf-8",
     )
@@ -192,13 +193,15 @@ def main() -> None:
     summary = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "source_file": source_file,
-        "test_urls": urls,
+        "probe_mode": "google_only",
+        "is_full_set": False,
+        "test_url": test_url,
         "sample_size": len(candidates),
         "passed": len(passed_uris),
         "pass_rate": round(len(passed_uris) / len(candidates), 4) if candidates else 0.0,
         "top_latencies_ms": [r["latency_ms"] for r in passed_items[:20]],
-        "plain_file": "verified/vless.txt",
-        "base64_file": "verified/vless.b64.txt",
+        "plain_file": "verified/vless-g204-sample.txt",
+        "base64_file": "verified/vless-g204-sample.b64.txt",
     }
     (verified_dir / "probe.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
 
